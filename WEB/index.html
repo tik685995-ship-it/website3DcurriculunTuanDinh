@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CURRICULUM • 3D WORLD — Thế giới Khoa học Tương tác Lớp 1–5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <!-- Màn hình Loading khởi động -->
+    <div id="loader-overlay">
+        <div class="loader-diamond mb-6"></div>
+        <div class="text-xs font-extrabold tracking-[0.28em] text-amber-400 uppercase mb-2">
+            CURRICULUM • 3D WORLD
+        </div>
+        <div id="loader-status" class="text-sm text-slate-300 text-center max-w-md px-6 leading-relaxed">
+            Đang khởi tạo không gian 3D &amp; tải mô hình của bạn...
+        </div>
+    </div>
+
+    <!-- Vùng Canvas 3D Toàn Màn Hình -->
+    <div id="canvas-container"></div>
+
+    <!-- Hiệu ứng Cắt Cảnh Điện Ảnh (Cinematic Letterbox) khi đi qua cầu sang đảo -->
+    <div id="cinematic-bars" class="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between overflow-hidden">
+        <div id="cine-bar-top" class="w-full h-0 bg-slate-950/95 border-b border-amber-400/30 transition-all duration-500 ease-out"></div>
+        <div id="cine-caption" class="mx-auto mb-auto mt-16 px-6 py-2.5 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-amber-400/40 text-center opacity-0 -translate-y-3 transition-all duration-500 shadow-2xl">
+            <div id="cine-sub" class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-amber-300">KHÁM PHÁ VÙNG ĐẤT MỚI</div>
+            <div id="cine-title" class="text-base sm:text-lg font-black text-white tracking-wide mt-0.5">ĐẢO SINH VẬT</div>
+        </div>
+        <div id="cine-bar-bottom" class="w-full h-0 bg-slate-950/95 border-t border-amber-400/30 transition-all duration-500 ease-out"></div>
+    </div>
+
+
+    <!-- Lớp Nhãn Mốc Nổi 3D (Phong cách thẻ kính xanh cyan như Hình 3 & 4) -->
+    <div id="island-tags-layer" class="fixed inset-0 pointer-events-none z-10"></div>
+
+    <!-- Góc Trái Trên: Brand Badge -->
+    <div class="fixed top-4 left-4 z-20 bruno-glass rounded-2xl px-4 py-3 text-white flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-black text-base shadow-md">
+            3D
+        </div>
+        <div>
+            <div class="flex items-center gap-2 text-xs font-black tracking-wider uppercase">
+                <span>CURRICULUM</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span class="text-amber-400">3D WORLD</span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-300 mt-0.5">
+                Liên thông Khoa học • Lớp 1–5
+            </div>
+        </div>
+    </div>
+
+    <!-- Góc Phải Trên: Thanh Công Cụ & Mục nhỏ Thử thách nhà thám hiểm -->
+    <div class="fixed top-4 right-4 z-20 flex items-center gap-2">
+        <!-- Mục nhỏ: Thử thách nhà thám hiểm -->
+        <button id="btn-open-challenge" class="bruno-glass hover:border-amber-400/80 text-white text-xs font-bold px-3.5 h-[42px] rounded-xl transition flex items-center gap-2 cursor-pointer" title="Mở mục nhỏ Thử thách nhà thám hiểm (Câu hỏi tương tác 4 đảo)">
+            <span>🎯</span>
+            <span>Thử thách</span>
+            <span id="challenge-score-badge" class="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black">0/4</span>
+        </button>
+        <!-- THÊM NÚT MA TRẬN Ở ĐÂY -->
+        <a href="ma-tran.html" class="bruno-glass hover:border-amber-400/80 text-white text-xs font-bold px-3.5 h-[42px] rounded-xl transition flex items-center gap-2" title="Mở Ma trận đối chiếu & Nhật ký kiểm chứng AI">
+            <span>📊</span>
+            <span class="hidden sm:inline">Ma trận</span>
+        </a>
+
+        <!-- Chuyển Hoàng Hôn / Đêm -->
+        <button id="btn-theme-toggle" class="bruno-glass hover:border-amber-400/70 text-white text-xs font-bold px-3.5 h-[42px] rounded-xl transition flex items-center gap-2 cursor-pointer" title="Chuyển đổi Hoàng Hôn Ấm / Đêm Huyền Ảo">
+            <span id="theme-icon">🌅</span>
+            <span id="theme-label" class="hidden sm:inline">Hoàng hôn ấm</span>
+        </button>
+
+        <!-- Camera Bám -->
+        <button id="btn-camera-follow" class="bruno-glass hover:border-amber-400/70 text-white text-xs font-bold px-3.5 h-[42px] rounded-xl transition flex items-center gap-2 cursor-pointer" title="Bật/Tắt camera tự động bám nhân vật">
+            <span id="follow-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="hidden md:inline">Camera bám</span>
+        </button>
+
+        <!-- Chọn 3 Góc Nhìn Camera (Phím C) -->
+        <button id="btn-camera-angle" class="bruno-glass hover:bg-white/15 text-white text-xs font-bold px-3.5 h-[42px] rounded-xl transition flex items-center gap-2 cursor-pointer" title="Chuyển đổi 3 góc nhìn Camera (Phím C)">
+            <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+            <span id="camera-view-label" class="whitespace-nowrap">Góc 1: Toàn cảnh</span>
+        </button>
+
+        <!-- Hồi Sinh Trung Tâm (Phím R) -->
+        <button id="btn-respawn" class="bruno-glass bruno-icon-btn text-white" title="Hồi sinh về Quảng trường Trung tâm (Phím R)">
+            <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+        </button>
+
+        <!-- Mở Bản Đồ Toàn Cảnh (Phím M) -->
+        <button id="btn-minimap-open" class="bruno-glass bruno-icon-btn text-white" title="Mở Bản Đồ Quần Thể 5 Đảo (Phím M)">
+            <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+            </svg>
+        </button>
+
+        <!-- Nút Menu Chính (3 Gạch) -->
+        <button id="btn-open-menu" class="bg-amber-400 hover:bg-amber-300 text-slate-950 bruno-icon-btn shadow-lg font-black" title="Bảng Điều Khiển &amp; Thử Thách">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Góc Trái Dưới: Cụm Phím Điều Khiển Trực Quan (Virtual WASD + Shift + Space) -->
+    <div id="virtual-controls" class="fixed bottom-4 left-4 z-20 bruno-glass rounded-2xl p-3 text-white hidden sm:flex items-end gap-3 transition-opacity duration-200">
+        <div class="grid grid-cols-3 gap-1.5">
+            <div></div>
+            <button data-key="KeyW" class="dpad-key" title="Tiến tới (W)">W</button>
+            <div></div>
+            <button data-key="KeyA" class="dpad-key" title="Xoay trái (A)">A</button>
+            <button data-key="KeyS" class="dpad-key" title="Lùi lại (S)">S</button>
+            <button data-key="KeyD" class="dpad-key" title="Xoay phải (D)">D</button>
+        </div>
+        <div class="flex flex-col gap-1.5">
+            <button data-key="ShiftLeft" class="dpad-key !w-20 text-[10px] tracking-wider" title="Chạy nhanh (Shift)">SHIFT • CHẠY</button>
+            <button data-key="Space" class="dpad-key !w-20 text-[10px] tracking-wider" title="Nhảy (Space)">SPACE • NHẢY</button>
+        </div>
+    </div>
+
+    <!-- Góc Phải Dưới: Radar Minimap Thu Nhỏ -->
+    <div id="minimap-widget" class="fixed bottom-4 right-4 z-20 bruno-glass rounded-2xl p-2.5 text-white cursor-pointer hover:border-amber-400/70 transition" title="Bấm hoặc nhấn phím M để mở bản đồ lớn &amp; dịch chuyển nhanh">
+        <div class="flex items-center justify-between px-1 mb-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">BẢN ĐỒ</span>
+            <span class="text-[10px] font-bold text-slate-400">[M]</span>
+        </div>
+        <canvas id="minimap-canvas" width="144" height="144" class="rounded-xl bg-slate-950/90 border border-white/15 block"></canvas>
+    </div>
+
+    <!-- THANH ĐIỀU KHIỂN BIỂN BÁO 3D Ở ĐÁY MÀN HÌNH (GIỐNG HÌNH 4) -->
+    <div id="billboardBar">
+        <button id="bbPrev" title="Trang trước trên biển báo (Mũi tên trái)">← Trước</button>
+        <span id="bbTitle">BIỂN BÁO TRI THỨC</span>
+        <button id="bbNext" title="Trang tiếp theo trên biển báo (Mũi tên phải)">Tiếp →</button>
+        <button id="bbOpenPage" class="accent" title="Mở trang web kiến thức (Enter / E)">Mở mục trên trang web ↗</button>
+        <button id="bbChallenge" class="challenge-pill" title="Làm thử thách nhỏ của đảo này">🎯 Thử thách nhỏ</button>
+        <button id="bbExit" class="ghost" title="Đóng góc nhìn biển báo (ESC)">Thoát (ESC)</button>
+    </div>
+
+    <!-- MODAL 1: BẢNG MENU (ĐIỀU KHIỂN / DỊCH CHUYỂN / THỬ THÁCH NHÀ THÁM HIỂM / GIỚI THIỆU) -->
+    <div id="bruno-drawer-modal" class="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bruno-glass rounded-3xl max-w-2xl w-full overflow-hidden text-white border border-white/20 shadow-2xl">
+            <div class="px-5 py-3.5 bg-slate-900/90 border-b border-white/15 flex items-center justify-between">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button data-drawer-tab="controls" class="tab-btn-active px-3.5 py-1.5 rounded-xl bg-white/10 text-xs font-bold transition cursor-pointer">
+                        🎮 Điều khiển
+                    </button>
+                    <button data-drawer-tab="teleport" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer">
+                        🧭 Dịch chuyển 5 Đảo
+                    </button>
+                    <button data-drawer-tab="challenge" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer">
+                        🎯 Thử thách nhà thám hiểm
+                    </button>
+                    <button data-drawer-tab="about" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer">
+                        🏛️ Giới thiệu
+                    </button>
+                </div>
+                <button id="btn-close-drawer" class="w-8 h-8 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-sm flex items-center justify-center transition cursor-pointer shrink-0">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-6 max-h-[78vh] overflow-y-auto">
+                <!-- Tab 1: Điều khiển -->
+                <div data-drawer-panel="controls" class="space-y-3">
+                    <h3 class="text-lg font-black text-amber-300 uppercase tracking-wide">Hướng dẫn điều khiển &amp; khám phá</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center">
+                            <span class="text-slate-300">Di chuyển tiến / lùi</span>
+                            <span class="px-2 py-1 rounded bg-white/15 font-extrabold text-amber-300">W / S hoặc ↑ / ↓</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center">
+                            <span class="text-slate-300">Xoay hướng nhân vật</span>
+                            <span class="px-2 py-1 rounded bg-white/15 font-extrabold text-amber-300">A / D hoặc ← / →</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center">
+                            <span class="text-slate-300">Chạy nhanh / Nhảy</span>
+                            <span class="px-2 py-1 rounded bg-white/15 font-extrabold text-orange-300">SHIFT / SPACE</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center">
+                            <span class="text-slate-300">Tới gần 4 đảo</span>
+                            <span class="px-2 py-1 rounded bg-white/15 font-extrabold text-sky-300">Tự hiện Biển báo 3D</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center">
+                            <span class="text-slate-300">Mở trang web kiến thức</span>
+                            <span class="px-2 py-1 rounded bg-white/15 font-extrabold text-emerald-300">Bấm Biển báo hoặc Enter</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center">
+                            <span class="text-slate-300">Bản đồ / Hồi sinh</span>
+                            <span class="px-2 py-1 rounded bg-white/15 font-extrabold text-purple-300">Phím M / Phím R</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Dịch chuyển nhanh -->
+                <div data-drawer-panel="teleport" class="hidden space-y-3">
+                    <h3 class="text-lg font-black text-amber-300 uppercase tracking-wide">Dịch chuyển nhanh tới các hòn đảo</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
+                        <button data-tp="center" class="sm:col-span-2 p-3.5 rounded-2xl bg-white/10 hover:bg-amber-400 hover:text-slate-950 transition text-left flex items-center justify-between cursor-pointer">
+                            <span>🏛️ Quảng trường Trung tâm: La Bàn Tri Thức</span>
+                            <span class="text-[11px] opacity-75">Điểm xuất phát</span>
+                        </button>
+                        <button data-tp="forest" class="p-3.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-200 hover:text-white border border-emerald-400/30 transition text-left cursor-pointer">
+                            🌲 Đảo 1 (Bắc): Sinh Thái &amp; Thực Vật
+                        </button>
+                        <button data-tp="energy" class="p-3.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500 text-amber-200 hover:text-white border border-amber-400/30 transition text-left cursor-pointer">
+                            ⚡ Đảo 2 (Đông): Năng Lượng &amp; Địa Chất
+                        </button>
+                        <button data-tp="water" class="p-3.5 rounded-2xl bg-sky-500/20 hover:bg-sky-500 text-sky-200 hover:text-white border border-sky-400/30 transition text-left cursor-pointer">
+                            🌊 Đảo 3 (Nam): Nguồn Nước &amp; Đại Dương
+                        </button>
+                        <button data-tp="sky" class="p-3.5 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500 text-indigo-200 hover:text-white border border-indigo-400/30 transition text-left cursor-pointer">
+                            🔭 Đảo 4 (Tây): Bầu Trời &amp; Khí Hậu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Mục nhỏ Thử thách nhà thám hiểm -->
+                <div data-drawer-panel="challenge" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-black text-amber-300 uppercase tracking-wide">🎯 Thử thách nhà thám hiểm</h3>
+                            <p class="text-xs text-slate-300 mt-0.5">Chinh phục nhanh câu hỏi tương tác của từng hòn đảo</p>
+                        </div>
+                        <div id="challenge-island-pills" class="flex flex-wrap gap-1.5">
+                            <button data-ch-island="forest" class="ch-pill active">Đảo 1</button>
+                            <button data-ch-island="energy" class="ch-pill">Đảo 2</button>
+                            <button data-ch-island="water" class="ch-pill">Đảo 3</button>
+                            <button data-ch-island="sky" class="ch-pill">Đảo 4</button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-white/5 border border-white/15 space-y-3">
+                        <div id="ch-island-badge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300">
+                            ĐẢO 1 • SINH THÁI &amp; THỰC VẬT
+                        </div>
+                        <p id="ch-question" class="text-sm font-bold text-white leading-relaxed"></p>
+                        <div id="ch-options" class="space-y-2"></div>
+                        <div id="ch-feedback" class="hidden text-xs font-semibold p-3 rounded-xl"></div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Giới thiệu -->
+                <div data-drawer-panel="about" class="hidden space-y-3 text-sm text-slate-200 leading-relaxed">
+                    <h3 class="text-lg font-black text-amber-300 uppercase tracking-wide">CURRICULUM • 3D WORLD</h3>
+                    <p>
+                        Mô hình thế giới mở 3D tương tác trực quan hóa mạch kiến thức liên thông môn <strong>Tự nhiên &amp; Xã hội – Khoa học từ Lớp 1 đến Lớp 5</strong>.
+                    </p>
+                    <p>
+                        Khi lại gần 4 hòn đảo, biển báo 3D sẽ tự động hiển thị tóm tắt mạch kiến thức; bấm trực tiếp vào biển báo hoặc nút <strong>Mở mục trên trang web ↗</strong> để khám phá đầy đủ sơ đồ mạng lưới liên thông và Yêu cầu cần đạt.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: BẢN ĐỒ QUẦN THỂ 5 ĐẢO TOÀN CẢNH (PHÍM M) -->
+    <div id="fullmap-modal" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="bruno-glass rounded-3xl p-5 text-white max-w-lg w-full flex flex-col items-center border border-white/25 shadow-2xl">
+            <div class="w-full flex items-center justify-between mb-3 px-1">
+                <div>
+                    <div class="text-xs font-black uppercase tracking-wider text-amber-300">BẢN ĐỒ QUẦN THỂ 5 ĐẢO</div>
+                    <div class="text-[11px] text-slate-300">Bấm trực tiếp vào một hòn đảo trên bản đồ để dịch chuyển tới đó</div>
+                </div>
+                <button id="btn-close-fullmap" class="w-8 h-8 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-sm flex items-center justify-center transition cursor-pointer">
+                    ✕
+                </button>
+            </div>
+            <canvas id="fullmap-canvas" width="380" height="380" class="rounded-2xl bg-slate-950 border border-white/20 cursor-pointer max-w-full"></canvas>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CỬA SỔ WEB KIẾN THỨC (curriculum-content.html) -->
+    <div id="web-knowledge-panel">
+        <header>
+            <div class="panel-header-info">
+                <span class="panel-dot"></span>
+                <b id="panelTitle">CURRICULUM • LIÊN THÔNG KHOA HỌC 1–5</b>
+            </div>
+            <div class="panel-header-actions">
+                <a id="openNewTabLink" href="curriculum-content.html" target="_blank" rel="noopener" class="panel-ext-link">Mở tab mới ↗</a>
+                <button id="closePanel">ĐÓNG ✕</button>
+            </div>
+        </header>
+        <iframe id="knowledgeIframe" title="Trang web kiến thức liên thông"></iframe>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>
