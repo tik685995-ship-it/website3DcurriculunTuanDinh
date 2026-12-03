@@ -1646,12 +1646,53 @@ renderer.domElement.addEventListener('pointerup', (e) => {
         openKnowledgeWeb(hits[0].object.userData.islandId);
     }
 });
+// ========================================
+// NHẠC NỀN THEO CHẾ ĐỘ HOÀNG HÔN / ĐÊM
+// ========================================
 
+const musicSunset = document.getElementById('music-sunset');
+const musicNight = document.getElementById('music-night');
+const musicButton = document.getElementById('btn-music-toggle');
+
+let musicEnabled = true;
+
+function playBackgroundMusic(night) {
+    if (!musicEnabled) return;
+
+    const currentMusic = night ? musicNight : musicSunset;
+    const otherMusic = night ? musicSunset : musicNight;
+
+    // Dừng bản nhạc của chế độ trước
+    otherMusic.pause();
+    otherMusic.currentTime = 0;
+
+    // Phát bản nhạc tương ứng
+    currentMusic.volume = 0.28;
+    currentMusic.play().catch(error => {
+        console.log("Trình duyệt chưa cho phép phát nhạc:", error);
+    });
+}
+
+// Nút bật / tắt nhạc
+musicButton.addEventListener('click', () => {
+    musicEnabled = !musicEnabled;
+
+    if (musicEnabled) {
+        playBackgroundMusic(isNightMode);
+        musicButton.textContent = '🔊';
+    } else {
+        musicSunset.pause();
+        musicNight.pause();
+        musicButton.textContent = '🔇';
+    }
+});
 // =========================================================================
 // 10. CHUYỂN CHẾ ĐỘ HOÀNG HÔN ẤM <-> ĐÊM HUYỀN ẢO
 // =========================================================================
 function setNightTheme(night) {
     isNightMode = night;
+        // Đổi nhạc nền theo chế độ
+    playBackgroundMusic(night);
     const themeIcon = document.getElementById('theme-icon');
     const themeLabel = document.getElementById('theme-label');
 
@@ -2443,4 +2484,3 @@ async function initApp() {
 }
 
 initApp();
-
