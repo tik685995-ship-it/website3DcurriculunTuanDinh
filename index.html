@@ -85,6 +85,11 @@
             <span id="theme-label" class="hidden sm:inline">Hoàng hôn ấm</span>
         </button>
 
+        <button id="btn-music-toggle"
+        class="bruno-glass text-white text-xs font-bold px-3.5 h-[42px] rounded-xl cursor-pointer"
+        title="Bật/tắt nhạc nền">
+        🎵</button>
+
         <!-- Camera Bám -->
         <button id="btn-camera-follow" class="bruno-glass hover:border-amber-400/70 text-white text-xs font-bold px-3.5 h-[42px] rounded-xl transition flex items-center gap-2 cursor-pointer" title="Bật/Tắt camera tự động bám nhân vật">
             <span id="follow-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -303,6 +308,8 @@
         </header>
         <iframe id="knowledgeIframe" title="Trang web kiến thức liên thông"></iframe>
     </div>
+    <audio id="music-sunset" src="./audio/hoanghon.MP3" loop></audio>
+<audio id="music-night" src="./audio/demsao.MP3" loop></audio>
 
     <script type="module" src="./js/main.js"></script>
 </body>
